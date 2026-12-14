@@ -1,9 +1,9 @@
 <div align="center">
-  <img src="./public/logo.png" alt="Swagger文档生成工具 Logo" width="96" height="96" />
-  <h1>Swagger文档生成工具 (swagger-change-notes)</h1>
-  <p>一款基于 <strong>Tauri v2 + Vue 3</strong> 的 macOS 桌面应用：一键拉取线上 Swagger / SpringDoc 文档，按需勾选接口并自动展开 <code>$ref</code>，生成极度精简、省 Token、可直接发给本地 AI 创建与定义接口的 Markdown 文档。</p>
+  <img src="./public/logo.png" alt="Swagger Doc Generator Logo" width="96" height="96" />
+  <h1>Swagger Doc Generator (swagger-change-notes)</h1>
+  <p>A macOS desktop app built with <strong>Tauri v2 + Vue 3</strong>: fetch online Swagger / SpringDoc API docs without CORS issues, pick only the endpoints you need, auto-expand <code>$ref</code> schemas, and export token-efficient Markdown ready for local AI code generation.</p>
   <p>
-    <strong>简体中文</strong> | <a href="./README.en.md">English</a>
+    <strong>English</strong> | <a href="./README.zh-CN.md">简体中文</a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white" alt="Tauri v2" />
@@ -15,35 +15,43 @@
 
 ---
 
-## 为什么做这个工具？
+## Preview
 
-日常使用 AI 辅助开发（生成前端请求函数、TypeScript 类型定义、接口联调与 Mock）时，直接把线上 Swagger / OpenAPI JSON 丢给 AI 往往会遇到以下问题：
-
-- 单个文档动辄数千行，冗余元信息过多，**Token 消耗极大**；
-- `$ref` 模型引用嵌套深，AI 需要来回跳转查找字段；
-- 往往只需要对接其中 **1~N 个接口**，不方便按模块快速截取；
-- 表单/筛选字段常需要指定前端组件（如 `outboundBizTypeSelect`），人工反复补充繁琐。
-
-**Swagger文档生成工具** 就是为了解决这些痛点而生的轻量级 Mac 原生桌面小工具。
+<p align="center">
+  <img src="./docs/preview.jpg" alt="Swagger Doc Generator Preview" width="100%" />
+</p>
 
 ---
 
-## 核心特性
+## Why This Tool?
 
-- **原生免跨域拉取**：通过 Tauri v2 Rust `reqwest` 客户端直接请求线上接口，天然绕过浏览器 CORS 限制，支持 macOS 系统代理与自定义请求头（`Authorization` / `Cookie` 等）。
-- **SpringDoc / Knife4j 多分组自动识别**：支持直接粘贴 Swagger UI 页面地址（如 `https://example.com/webjars/swagger-ui/index.html?urls.primaryName=WMS#/`）或 `/v3/api-docs`、`/v2/api-docs` 地址，自动探测多服务分组并一键切换。
-- **历史地址持久化**：拉取成功的 Swagger 地址、文档标题与分组自动保存至本地「历史地址」，支持点击即拉取、删除与清空。
-- **灵活筛选与勾选**：支持按关键词、HTTP 方法过滤，支持**按 Tag 分组全选/取消**（含半选状态）以及**单个接口复选**。
-- **`$ref` 自动展开与响应剥离**：兼容 OpenAPI 3.0 与 Swagger 2.0，自动展开嵌套对象、`allOf` 与共享 `$ref` 参数（带循环引用保护），支持自动剥离外层通用响应包装（如 `{ code, msg, data }`）。
-- **字段前端组件映射库（可持久化）**：
-  - 为传参字段选择组件类型（如 `Select`、`Input`、`DatePicker` 等）时，自动生成组件名（如 `outboundBizType` + `Select` → `outboundBizTypeSelect`）并支持自由修改。
-  - 配置自动保存至全局映射库，后续遇到同名字段**默认自动应用**，同时支持在单个接口上手动取消勾选。
-  - 仅在某张参数表内存在生效的组件映射时，Markdown 才会动态追加 **`前端组件`** 列，未配置的表保持精简原样。
-- **面向 AI 一键导出**：内置 AI 提问模板、实时字符与 Token 估算，支持**一键复制**与**导出 `.md` 文件**至 `~/Downloads`。
+When feeding Swagger / OpenAPI specifications directly to AI assistants to generate API clients, TypeScript types, or mock data, raw specs quickly become painful:
+
+- Huge JSON payloads packed with metadata burn **thousands of unnecessary tokens**;
+- Deeply nested `$ref` schemas force AI models to jump around;
+- You usually only need **1 to N specific endpoints**, not an entire microservice;
+- Frontend form/filter parameters often map to custom UI components (e.g. `outboundBizTypeSelect`), which is tedious to annotate manually every time.
+
+**Swagger Doc Generator** solves this with a fast, lightweight native macOS desktop workflow.
 
 ---
 
-## 生成效果示例
+## Key Features
+
+- **CORS-Free Native Fetching**: Uses Tauri v2's Rust `reqwest` HTTP client (with macOS native TLS & system proxy support) and supports custom request headers (`Authorization`, `Cookie`, etc.).
+- **SpringDoc / Knife4j Multi-Group Discovery**: Paste a Swagger UI page URL (e.g. `https://example.com/webjars/swagger-ui/index.html?urls.primaryName=WMS#/`) or a raw `/v3/api-docs` / `/v2/api-docs` URL — automatically discovers service groups and lets you switch groups from a dropdown.
+- **Persistent URL History**: Successfully fetched Swagger URLs, titles, and active group names are saved locally in **History** for one-click reload or management.
+- **Flexible Filtering & Selection**: Search by keyword, filter by HTTP method, toggle entire **Tag groups** (with indeterminate state), or multi-select individual endpoints.
+- **Schema `$ref` Expansion & Wrapper Unwrapping**: Supports OpenAPI 3.0 and Swagger 2.0, expands nested objects, `allOf`, and `$ref` parameters (with circular reference guards), and optionally unwraps common response envelopes (e.g. `{ code, msg, data }`).
+- **Persistent Field-to-Component Mapping**:
+  - Pick a UI component type (e.g. `Select`, `Input`, `DatePicker`) for any parameter field to auto-generate a component name (`outboundBizType` + `Select` → `outboundBizTypeSelect`), freely editable.
+  - Saved globally and **auto-applied by default** whenever matching field names appear in other endpoints, with per-endpoint manual opt-out checkboxes.
+  - Dynamically adds a **`前端组件`** column to a parameter table **only** when active mappings exist in that table.
+- **AI-Ready Output**: Includes customizable AI prompt templates, live character & token estimation, **one-click clipboard copy**, and native **`.md` export** to `~/Downloads`.
+
+---
+
+## Example Output
 
 ```markdown
 请根据以下精简后的接口文档，在当前项目中创建对应的接口请求函数与入参/出参类型定义，注意区分必填与可选字段。
@@ -78,85 +86,85 @@
 
 ---
 
-## 使用方法
+## Usage
 
-1. **拉取线上文档**：在顶部输入框粘贴 Swagger UI 地址或 OpenAPI JSON 地址（如需要鉴权可点击右侧「请求头」添加 Token），点击 **「拉取文档」**。
-   - 若为多分组服务（如 SpringDoc），可通过地址栏旁的分组下拉框随时切换服务模块。
-   - 后续可直接点击 **「历史地址」** 快速切换已保存的项目地址。
-2. **筛选与勾选接口**：在左侧面板通过关键词/请求方法过滤，勾选单个接口或直接勾选整个 Tag 分组。
-3. **配置字段前端组件（可选）**：点击右侧工具栏 **「字段组件」**（或点击接口行上的 `组件 N` 标记），给常用传参字段选择组件类型并微调组件名；该映射会全局记忆并在后续接口中自动生效。
-4. **调整输出与导出给 AI**：
-   - 按需选择 **AI 提示词模板** 与 **「输出设置」**（剥离外层响应包装、最大嵌套深度、是否包含示例值）。
-   - 点击 **「一键复制」** 粘贴给本地 AI 助手，或通过下拉菜单 **「导出 .md 文件」** 保存到 `~/Downloads`。
+1. **Fetch Online Docs**: Paste a Swagger UI or OpenAPI JSON URL in the top bar (optionally add auth tokens via **Headers**), then click **Fetch**.
+   - Multi-group services (SpringDoc / Knife4j) expose a group selector dropdown next to the URL bar.
+   - Previously fetched URLs are available under **History** for instant reload.
+2. **Filter & Select Endpoints**: Filter by keyword or HTTP method on the left panel, then select individual endpoints or entire Tag groups.
+3. **Map Frontend Components (Optional)**: Open **Field Components** (or click the component badge on an endpoint row) to assign UI components to parameter fields. Mappings persist globally and can be unchecked per endpoint.
+4. **Export to AI**: Choose an AI prompt template and **Output Settings** (response unwrapping, max nesting depth, examples), then **Copy** to clipboard or **Export .md** to `~/Downloads`.
 
 ---
 
-## 本地开发与打包 (macOS)
+## Development & Packaging (macOS)
 
-### 环境要求
+### Prerequisites
 
-- **Node.js** `v20+`（推荐 `v22+`）与 `npm`
-- **Rust / Cargo**（[rustup](https://rustup.rs/)）
-- **Xcode Command Line Tools**（`xcode-select --install`）
+- **Node.js** `v20+` (`v22+` recommended) & `npm`
+- **Rust / Cargo** ([rustup](https://rustup.rs/))
+- **Xcode Command Line Tools** (`xcode-select --install`)
 
-### 常用命令
+### Scripts
 
 ```bash
-# 1. 安装前端依赖
+# 1. Install frontend dependencies
 npm install
 
-# 2. 启动 Mac 桌面端开发调试
+# 2. Run macOS desktop app in development mode
 npm run tauri:dev
 
-# 3. 打包 macOS 安装产物 (.app 与 .dmg)
+# 3. Build macOS .app and .dmg bundles
 npm run tauri:build
 
-# 4. 代码规范与构建检查
+# 4. Lint and frontend production build
 npm run lint
 npm run lint:style
 npm run build
 ```
 
-打包完成后，产物位于：
-- `.app` 应用：`src-tauri/target/release/bundle/macos/Swagger文档生成工具.app`
-- `.dmg` 安装包：`src-tauri/target/release/bundle/dmg/Swagger文档生成工具_*.dmg`
+Generated bundles are placed in:
+- `.app` bundle: `src-tauri/target/release/bundle/macos/Swagger文档生成工具.app`
+- `.dmg` installer: `src-tauri/target/release/bundle/dmg/Swagger文档生成工具_*.dmg`
 
 ---
 
-## 目录结构
+## Project Structure
 
 ```text
 swagger-change-notes/
+├── docs/
+│   └── preview.jpg                 # README preview screenshot
 ├── public/
-│   └── logo.png                    # 前端与标题栏 Logo
+│   └── logo.png                    # App & titlebar logo
 ├── src/
 │   ├── api/
-│   │   └── swagger.js              # Tauri 原生命令封装 (拉取文档 / 导出 .md)
+│   │   └── swagger.js              # Tauri native command wrappers
 │   ├── assets/
-│   │   ├── global.less             # 全局基础样式与布局工具类
-│   │   └── logo.png                # 原始高清 Logo
+│   │   ├── global.less             # Global styles & layout utilities
+│   │   └── logo.png                # Source high-res logo
 │   ├── components/
-│   │   └── FieldComponentDrawer.vue # 字段前端组件映射抽屉 (当前接口 + 全局库)
+│   │   └── FieldComponentDrawer.vue # Field-to-component mapping drawer
 │   ├── router/
-│   │   └── index.js                # Vue Router Hash 路由
+│   │   └── index.js                # Vue Router (Hash mode)
 │   ├── stores/
-│   │   ├── modules/swagger.js      # Pinia 状态与持久化配置
+│   │   ├── modules/swagger.js      # Pinia store with persistence
 │   │   └── index.js
 │   ├── utils/
-│   │   ├── fieldComponents.js      # 字段组件映射计算工具
-│   │   ├── markdownGenerator.js    # 精简 Markdown 与 Token 估算生成器
-│   │   ├── swaggerParser.js        # OpenAPI 3.0 / Swagger 2.0 解析器
-│   │   ├── swaggerUrl.js           # Swagger / SpringDoc 多分组地址探测器
-│   │   └── tauri.js                # Tauri invoke 运行时封装
+│   │   ├── fieldComponents.js      # Field component mapping helpers
+│   │   ├── markdownGenerator.js    # Concise Markdown & token estimator
+│   │   ├── swaggerParser.js        # OpenAPI 3.0 / Swagger 2.0 parser
+│   │   ├── swaggerUrl.js           # Swagger / SpringDoc URL & group resolver
+│   │   └── tauri.js                # Tauri invoke wrapper
 │   ├── views/
-│   │   └── WorkspaceView.vue       # 主工作台视图
+│   │   └── WorkspaceView.vue       # Main workspace view
 │   ├── App.vue
 │   └── main.js
-├── src-tauri/                      # Tauri v2 Rust 桌面端工程
+├── src-tauri/                      # Tauri v2 Rust backend
 │   ├── capabilities/default.json
-│   ├── icons/                      # macOS .icns 等原生应用图标
+│   ├── icons/                      # macOS .icns & app icons
 │   ├── src/
-│   │   ├── lib.rs                  # 原生 HTTP 请求与导出命令实现
+│   │   ├── lib.rs                  # Native HTTP fetch & .md export commands
 │   │   └── main.rs
 │   ├── Cargo.toml
 │   └── tauri.conf.json
@@ -168,10 +176,10 @@ swagger-change-notes/
 
 ---
 
-## 技术栈
+## Tech Stack
 
-- **桌面容器**: [Tauri v2](https://v2.tauri.app/) + Rust (`reqwest`)
-- **前端框架**: [Vue 3](https://vuejs.org/) (`<script setup>`) + [Vite](https://vite.dev/)
-- **UI 组件库**: [Element Plus](https://element-plus.org/) + `unplugin-icons` (`@iconify-json/ep`)
-- **状态管理**: [Pinia](https://pinia.vuejs.org/) + `pinia-plugin-persistedstate`
-- **代码规范**: ESLint (`@antfu/eslint-config`) + Stylelint (`stylelint-config-recess-order`)
+- **Desktop Runtime**: [Tauri v2](https://v2.tauri.app/) + Rust (`reqwest`)
+- **Frontend**: [Vue 3](https://vuejs.org/) (`<script setup>`) + [Vite](https://vite.dev/)
+- **UI Library**: [Element Plus](https://element-plus.org/) + `unplugin-icons` (`@iconify-json/ep`)
+- **State Management**: [Pinia](https://pinia.vuejs.org/) + `pinia-plugin-persistedstate`
+- **Linting**: ESLint (`@antfu/eslint-config`) + Stylelint (`stylelint-config-recess-order`)
