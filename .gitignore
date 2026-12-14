@@ -1,0 +1,59 @@
+# Logs & Debug
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Dependencies
+node_modules/
+
+# Build & Output
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Tauri
+src-tauri/target/
+
+# Cache & Temporary files
+.vite/
+.cache/
+.eslintcache
+.stylelintcache
+*.tgz
+
+# Auto-generated declaration files
+auto-imports.d.ts
+components.d.ts
+
+# Environment & Local overrides
+*.local
+.env.*.local
+
+# Operating System
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE & Editor
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.sublime-project
+*.sublime-workspace
+
+# VS Code (保留团队共享的配置文件 settings.json 与 extensions.json)
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

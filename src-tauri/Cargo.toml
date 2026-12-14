@@ -1,0 +1,19 @@
+[package]
+name = "swagger-change-notes"
+version = "1.0.0"
+description = "基于 Tauri v2 + Vue 3 的 Mac 端 Swagger / OpenAPI 转 AI 沟通文档桌面应用"
+authors = ["local"]
+edition = "2021"
+
+[lib]
+name = "swagger_change_notes_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", features = ["gzip", "deflate"] }

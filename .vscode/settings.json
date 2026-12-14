@@ -1,0 +1,81 @@
+{
+  // Disable default formatter, rely on eslint & stylelint
+  "prettier.enable": false,
+  "editor.formatOnSave": false,
+
+  "eslint.workingDirectories": [{ "mode": "auto" }],
+
+  // Auto fix on save: stylelint for property ordering first, then eslint for formatting
+  "editor.codeActionsOnSave": {
+    "source.fixAll.stylelint": "explicit",
+    "source.fixAll.eslint": "explicit"
+  },
+
+  // Silent stylistic rules in IDE, auto fix on save
+  "eslint.rules.customizations": [
+    { "rule": "style/*", "severity": "off", "fixable": true },
+    { "rule": "format/*", "severity": "off", "fixable": true },
+    { "rule": "*-indent", "severity": "off", "fixable": true },
+    { "rule": "*-spacing", "severity": "off", "fixable": true },
+    { "rule": "*-spaces", "severity": "off", "fixable": true },
+    { "rule": "*-order", "severity": "off", "fixable": true },
+    { "rule": "*-dangle", "severity": "off", "fixable": true },
+    { "rule": "*-newline", "severity": "off", "fixable": true },
+    { "rule": "*quotes", "severity": "off", "fixable": true },
+    { "rule": "*semi", "severity": "off", "fixable": true }
+  ],
+
+  "eslint.validate": [
+    "javascript",
+    "vue",
+    "html",
+    "json"
+  ],
+
+  "stylelint.validate": [
+    "css",
+    "less",
+    "postcss",
+    "vue"
+  ],
+
+  "stylelint.snippet": [
+    "css",
+    "less",
+    "postcss",
+    "vue"
+  ],
+
+  "editor.semanticTokenColorCustomizations": {
+    "enabled": true,
+    "rules": {
+      "component": {
+        "foreground": "#4EC9B0",
+        "fontStyle": "bold"
+      },
+      "class": {
+        "foreground": "#4EC9B0"
+      }
+    }
+  },
+
+  "editor.tokenColorCustomizations": {
+    "textMateRules": [
+      {
+        "name": "Vue Custom Element Plus Components",
+        "scope": [
+          "entity.name.tag.custom",
+          "entity.name.tag.custom.html",
+          "entity.name.tag.other.html",
+          "entity.name.tag.vue",
+          "meta.tag.other.html",
+          "support.class.component"
+        ],
+        "settings": {
+          "foreground": "#4EC9B0",
+          "fontStyle": "bold"
+        }
+      }
+    ]
+  }
+}
