@@ -59,7 +59,7 @@ function renderResponseTable(rows, includeExample = false) {
   return `${headers}\n${lines.join('\n')}`
 }
 
-function enrichParamsWithComponents(rows, endpointId, scopeKey, mappings, disabledSet) {
+function enrichParamsWithComponents(rows, endpointId, scopeKey, mappings, overrides, disabledSet) {
   return rows.map(row => ({
     ...row,
     componentName: getEffectiveComponentName({
@@ -67,6 +67,7 @@ function enrichParamsWithComponents(rows, endpointId, scopeKey, mappings, disabl
       fieldName: row.name,
       scopeKey,
       mappings,
+      overrides,
       disabledSet,
     }),
   }))
@@ -84,6 +85,7 @@ export function generateAiMarkdown({
   activeGroupName = '',
   scopeKey = '',
   fieldComponentMappings = {},
+  endpointFieldOverrides = {},
   disabledFieldComponents = [],
 }) {
   if (!spec || !parsedSpec || !Array.isArray(selectedIds) || selectedIds.length === 0) {
@@ -130,10 +132,10 @@ export function generateAiMarkdown({
     }
 
     const effectiveScopeKey = scopeKey || activeGroupName || ''
-    const pathParams = enrichParamsWithComponents(details.pathParams, endpoint.id, effectiveScopeKey, fieldComponentMappings, disabledSet)
-    const queryParams = enrichParamsWithComponents(details.queryParams, endpoint.id, effectiveScopeKey, fieldComponentMappings, disabledSet)
-    const headerParams = enrichParamsWithComponents(details.headerParams, endpoint.id, effectiveScopeKey, fieldComponentMappings, disabledSet)
-    const bodyFields = enrichParamsWithComponents(details.bodyFields, endpoint.id, effectiveScopeKey, fieldComponentMappings, disabledSet)
+    const pathParams = enrichParamsWithComponents(details.pathParams, endpoint.id, effectiveScopeKey, fieldComponentMappings, endpointFieldOverrides, disabledSet)
+    const queryParams = enrichParamsWithComponents(details.queryParams, endpoint.id, effectiveScopeKey, fieldComponentMappings, endpointFieldOverrides, disabledSet)
+    const headerParams = enrichParamsWithComponents(details.headerParams, endpoint.id, effectiveScopeKey, fieldComponentMappings, endpointFieldOverrides, disabledSet)
+    const bodyFields = enrichParamsWithComponents(details.bodyFields, endpoint.id, effectiveScopeKey, fieldComponentMappings, endpointFieldOverrides, disabledSet)
 
     if (pathParams.length > 0) {
       epLines.push('### Path 参数', renderParamTable(pathParams, includeExample))

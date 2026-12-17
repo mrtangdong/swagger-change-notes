@@ -1,6 +1,6 @@
 [package]
 name = "swagger-change-notes"
-version = "1.0.0"
+version = "1.0.1"
 description = "基于 Tauri v2 + Vue 3 的 Mac 端 Swagger / OpenAPI 转 AI 沟通文档桌面应用"
 authors = ["local"]
 edition = "2021"

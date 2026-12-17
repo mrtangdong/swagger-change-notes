@@ -25,6 +25,7 @@ const {
   activePromptTemplateId,
   fieldComponentMappings,
   disabledFieldComponents,
+  endpointFieldOverrides,
   hasSpec,
   selectedCount,
 } = storeToRefs(swaggerStore)
@@ -97,7 +98,9 @@ const currentScopeKey = computed(() => activeGroupName.value || sourceMeta.value
 
 const endpointMappedCountMap = computed(() => {
   const map = new Map()
-  if (!rawSpec.value || !parsedSpec.value || Object.keys(fieldComponentMappings.value).length === 0) {
+  const hasGlobal = Object.keys(fieldComponentMappings.value).length > 0
+  const hasOverrides = Object.keys(endpointFieldOverrides.value).length > 0
+  if (!rawSpec.value || !parsedSpec.value || (!hasGlobal && !hasOverrides)) {
     return map
   }
   const disabledSet = new Set(disabledFieldComponents.value)
@@ -119,6 +122,7 @@ const endpointMappedCountMap = computed(() => {
         fieldName: f.name,
         scopeKey: currentScopeKey.value,
         mappings: fieldComponentMappings.value,
+        overrides: endpointFieldOverrides.value,
         disabledSet,
       })) {
         activeNames.add(f.name)
@@ -167,6 +171,7 @@ const markdownPreview = computed(() => {
     activeGroupName: activeGroupName.value,
     scopeKey: currentScopeKey.value,
     fieldComponentMappings: fieldComponentMappings.value,
+    endpointFieldOverrides: endpointFieldOverrides.value,
     disabledFieldComponents: disabledFieldComponents.value,
   })
 })

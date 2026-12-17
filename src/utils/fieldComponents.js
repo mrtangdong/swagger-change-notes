@@ -43,12 +43,50 @@ export function makeEndpointFieldKey(endpointId, fieldName, scopeKey = '') {
 }
 
 /**
- * 获取某接口下某字段当前实际生效的前端组件名（考虑全局映射与单接口手动取消）
+ * 获取某接口下某字段当前实际生效的组件信息（优先读取单接口覆盖配置，再回退到全局映射）
  */
-export function getEffectiveComponentName({ endpointId, fieldName, scopeKey = '', mappings = {}, disabledSet = new Set() }) {
-  if (disabledSet.has(makeEndpointFieldKey(endpointId, fieldName, scopeKey))) {
-    return ''
+export function getEffectiveComponentInfo({
+  endpointId,
+  fieldName,
+  scopeKey = '',
+  mappings = {},
+  overrides = {},
+  disabledSet = new Set(),
+}) {
+  const key = makeEndpointFieldKey(endpointId, fieldName, scopeKey)
+  if (Object.hasOwn(overrides, key)) {
+    const ov = overrides[key]
+    return {
+      componentType: ov?.componentType || '',
+      componentName: ov?.componentName || '',
+      isOverridden: true,
+    }
   }
-  const leaf = getLeafFieldName(fieldName)
-  return mappings?.[leaf]?.componentName || ''
+  if (disabledSet.has(key)) {
+    return {
+      componentType: '',
+      componentName: '',
+      isOverridden: true,
+    }
+  }
+  const globalItem = mappings?.[getLeafFieldName(fieldName)]
+  if (globalItem?.componentName) {
+    return {
+      componentType: globalItem.componentType || 'Custom',
+      componentName: globalItem.componentName,
+      isOverridden: false,
+    }
+  }
+  return {
+    componentType: '',
+    componentName: '',
+    isOverridden: false,
+  }
+}
+
+/**
+ * 获取某接口下某字段当前实际生效的前端组件名（考虑单接口覆盖、全局映射与单接口取消）
+ */
+export function getEffectiveComponentName(params) {
+  return getEffectiveComponentInfo(params).componentName
 }

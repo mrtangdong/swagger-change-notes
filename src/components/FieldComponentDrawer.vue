@@ -6,8 +6,8 @@ import { useSwaggerStore } from '@/stores'
 import {
   buildDefaultComponentName,
   COMPONENT_TYPE_OPTIONS,
+  getEffectiveComponentInfo,
   getLeafFieldName,
-  makeEndpointFieldKey,
 } from '@/utils/fieldComponents'
 import { extractEndpointDetails } from '@/utils/swaggerParser'
 
@@ -37,7 +37,12 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const swaggerStore = useSwaggerStore()
-const { fieldComponentMappings, disabledFieldComponents, outputOptions } = storeToRefs(swaggerStore)
+const {
+  fieldComponentMappings,
+  disabledFieldComponents,
+  endpointFieldOverrides,
+  outputOptions,
+} = storeToRefs(swaggerStore)
 
 const activeTab = ref('current')
 const fieldKeyword = ref('')
@@ -92,9 +97,8 @@ const endpointParamSections = computed(() => {
       }
 
       const fields = [...uniqueMap.values()].filter((row) => {
-        const leaf = getLeafFieldName(row.name)
-        const mapped = fieldComponentMappings.value[leaf]
-        if (onlyShowMapped.value && !mapped) {
+        const info = getRowComponentInfo(ep.id, row.name)
+        if (onlyShowMapped.value && !info.componentName) {
           return false
         }
         if (!kw) {
@@ -103,7 +107,7 @@ const endpointParamSections = computed(() => {
         return (
           row.name.toLowerCase().includes(kw)
           || String(row.description || '').toLowerCase().includes(kw)
-          || String(mapped?.componentName || '').toLowerCase().includes(kw)
+          || String(info.componentName || '').toLowerCase().includes(kw)
         )
       })
 
@@ -123,50 +127,117 @@ const globalMappingList = computed(() => {
   }))
 })
 
-function getFieldMapping(fieldName) {
+function getGlobalMapping(fieldName) {
   const leaf = getLeafFieldName(fieldName)
   return fieldComponentMappings.value[leaf] || null
 }
 
+function getRowComponentInfo(endpointId, fieldName) {
+  return getEffectiveComponentInfo({
+    endpointId,
+    fieldName,
+    scopeKey: props.scopeKey,
+    mappings: fieldComponentMappings.value,
+    overrides: endpointFieldOverrides.value,
+    disabledSet: disabledSet.value,
+  })
+}
+
 function isFieldApplied(endpointId, fieldName) {
-  const mapping = getFieldMapping(fieldName)
-  if (!mapping || !mapping.componentName) {
-    return false
-  }
-  return !disabledSet.value.has(makeEndpointFieldKey(endpointId, fieldName, props.scopeKey))
+  return Boolean(getRowComponentInfo(endpointId, fieldName).componentName)
 }
 
 function handleToggleApply(endpointId, fieldName, checked) {
-  swaggerStore.setEndpointFieldDisabled(endpointId, fieldName, !checked, props.scopeKey)
+  if (!checked) {
+    swaggerStore.setEndpointFieldOverride(
+      endpointId,
+      fieldName,
+      { componentType: '', componentName: '' },
+      props.scopeKey,
+    )
+  }
+  else {
+    swaggerStore.setEndpointFieldOverride(endpointId, fieldName, null, props.scopeKey)
+  }
 }
 
 function handleTypeChange(endpointId, fieldName, componentType) {
   const leaf = getLeafFieldName(fieldName)
+  const hasGlobal = Boolean(fieldComponentMappings.value[leaf]?.componentName)
+
   if (!componentType) {
-    swaggerStore.removeFieldComponentMapping(leaf)
+    if (hasGlobal) {
+      swaggerStore.setEndpointFieldOverride(
+        endpointId,
+        fieldName,
+        { componentType: '', componentName: '' },
+        props.scopeKey,
+      )
+    }
+    else {
+      swaggerStore.setEndpointFieldOverride(endpointId, fieldName, null, props.scopeKey)
+    }
     return
   }
 
-  const existing = fieldComponentMappings.value[leaf]
+  const current = getRowComponentInfo(endpointId, fieldName)
   const autoName = buildDefaultComponentName(leaf, componentType)
-  const componentName = autoName || existing?.componentName || `${leaf}Component`
+  const componentName = autoName || current.componentName || `${leaf}Component`
 
-  swaggerStore.setFieldComponentMapping(leaf, {
-    componentType,
-    componentName,
-  })
-  swaggerStore.setEndpointFieldDisabled(endpointId, fieldName, false, props.scopeKey)
+  if (!hasGlobal) {
+    swaggerStore.setFieldComponentMapping(leaf, {
+      componentType,
+      componentName,
+    })
+    swaggerStore.setEndpointFieldOverride(endpointId, fieldName, null, props.scopeKey)
+  }
+  else {
+    swaggerStore.setEndpointFieldOverride(
+      endpointId,
+      fieldName,
+      { componentType, componentName },
+      props.scopeKey,
+    )
+  }
 }
 
 function handleNameInput(endpointId, fieldName, componentName) {
   const leaf = getLeafFieldName(fieldName)
-  const existing = fieldComponentMappings.value[leaf]
-  swaggerStore.setFieldComponentMapping(leaf, {
-    componentType: existing?.componentType || 'Custom',
-    componentName,
-  })
-  if (componentName && componentName.trim()) {
-    swaggerStore.setEndpointFieldDisabled(endpointId, fieldName, false, props.scopeKey)
+  const cleanName = String(componentName || '').trim()
+  const hasGlobal = Boolean(fieldComponentMappings.value[leaf]?.componentName)
+
+  if (!cleanName) {
+    if (hasGlobal) {
+      swaggerStore.setEndpointFieldOverride(
+        endpointId,
+        fieldName,
+        { componentType: '', componentName: '' },
+        props.scopeKey,
+      )
+    }
+    else {
+      swaggerStore.setEndpointFieldOverride(endpointId, fieldName, null, props.scopeKey)
+    }
+    return
+  }
+
+  const current = getRowComponentInfo(endpointId, fieldName)
+  const componentType = current.componentType || 'Custom'
+
+  if (!hasGlobal) {
+    swaggerStore.setFieldComponentMapping(leaf, {
+      componentType,
+      componentName: cleanName,
+    })
+    swaggerStore.setEndpointFieldOverride(endpointId, fieldName, null, props.scopeKey)
+  }
+  else {
+    swaggerStore.setEndpointFieldOverride(
+      endpointId,
+      fieldName,
+      { componentType, componentName: cleanName },
+      props.scopeKey,
+    )
   }
 }
 
@@ -248,7 +319,7 @@ function handleDeleteGlobalMapping(fieldName) {
           :closable="false"
           show-icon
           class="tip-alert"
-          title="选择组件类型会自动生成默认组件名（如 outboundBizTypeSelect），可随时修改；配置会自动保存到全局映射库，且支持单接口取消勾选。"
+          title="首次配置会自动记录到全局映射库；已有全局记录时，在单个接口内修改、清空或取消勾选仅对当前接口生效，不影响其他接口。"
         />
 
         <div class="drawer-scroll-body">
@@ -276,8 +347,8 @@ function handleDeleteGlobalMapping(fieldName) {
                   <div class="field-meta flex-y-center">
                     <el-checkbox
                       :model-value="isFieldApplied(section.endpoint.id, field.name)"
-                      :disabled="!getFieldMapping(field.name)"
-                      title="取消勾选可仅在当前接口禁用该组件映射"
+                      :disabled="!isFieldApplied(section.endpoint.id, field.name) && !getGlobalMapping(field.name)"
+                      title="取消勾选或清空仅对当前接口生效，不影响全局映射与其它接口"
                       @change="val => handleToggleApply(section.endpoint.id, field.name, val)"
                     />
                     <div class="field-text">
@@ -295,7 +366,7 @@ function handleDeleteGlobalMapping(fieldName) {
 
                   <div class="field-controls flex-y-center">
                     <el-select
-                      :model-value="getFieldMapping(field.name)?.componentType || ''"
+                      :model-value="getRowComponentInfo(section.endpoint.id, field.name).componentType"
                       clearable
                       size="small"
                       placeholder="选择组件"
@@ -311,7 +382,7 @@ function handleDeleteGlobalMapping(fieldName) {
                     </el-select>
 
                     <el-input
-                      :model-value="getFieldMapping(field.name)?.componentName || ''"
+                      :model-value="getRowComponentInfo(section.endpoint.id, field.name).componentName"
                       size="small"
                       clearable
                       placeholder="组件名称（回车或失焦生效）"

@@ -52,8 +52,12 @@ export const useSwaggerStore = defineStore(
     // 结构：{ [leafFieldName]: { componentType: string, componentName: string } }
     const fieldComponentMappings = ref({})
 
-    // 单接口级别的字段组件禁用列表（持久化，格式：`${endpointId}::${fieldName}`）
+    // 单接口级别的字段组件禁用列表（持久化，格式：`${scopeKey}::${endpointId}::${fieldName}`）
     const disabledFieldComponents = ref([])
+
+    // 单接口级别的字段组件独立覆盖配置（持久化，与全局映射库解耦）
+    // 结构：{ [`${scopeKey}::${endpointId}::${fieldName}`]: { componentType: string, componentName: string } }
+    const endpointFieldOverrides = ref({})
 
     const hasSpec = computed(() => !!rawSpec.value)
     const selectedCount = computed(() => selectedEndpointIds.value.length)
@@ -97,6 +101,26 @@ export const useSwaggerStore = defineStore(
         next.delete(key)
       }
       disabledFieldComponents.value = [...next]
+    }
+
+    const setEndpointFieldOverride = (endpointId, fieldName, value, scopeKey = '') => {
+      const key = makeEndpointFieldKey(endpointId, fieldName, scopeKey)
+      const next = { ...endpointFieldOverrides.value }
+      if (value === null) {
+        delete next[key]
+      }
+      else {
+        next[key] = {
+          componentType: value?.componentType || '',
+          componentName: String(value?.componentName || '').trim(),
+        }
+      }
+      endpointFieldOverrides.value = next
+
+      // 清理旧的 disabledFieldComponents 记录，保持状态单一清晰
+      if (disabledFieldComponents.value.includes(key)) {
+        disabledFieldComponents.value = disabledFieldComponents.value.filter(item => item !== key)
+      }
     }
 
     const setSpec = (spec, meta = null) => {
@@ -153,6 +177,7 @@ export const useSwaggerStore = defineStore(
       activePromptTemplateId,
       fieldComponentMappings,
       disabledFieldComponents,
+      endpointFieldOverrides,
       hasSpec,
       selectedCount,
       setSpec,
@@ -164,6 +189,7 @@ export const useSwaggerStore = defineStore(
       setFieldComponentMapping,
       removeFieldComponentMapping,
       setEndpointFieldDisabled,
+      setEndpointFieldOverride,
     }
   },
   {
@@ -176,6 +202,7 @@ export const useSwaggerStore = defineStore(
         'activePromptTemplateId',
         'fieldComponentMappings',
         'disabledFieldComponents',
+        'endpointFieldOverrides',
       ],
     },
   },
